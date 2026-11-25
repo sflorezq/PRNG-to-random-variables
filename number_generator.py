@@ -1,7 +1,3 @@
-import math
-from collections import Counter
-from scipy.stats import chi2
-
 #a*x % m
 class congruencial_generator:
     def __init__(self,seed, module, multiplicative):
@@ -31,65 +27,6 @@ class congruencial_generator:
                 break
             self.numbers.append(actual_number)
         return self.numbers
-
-    def media_test(self):
-        if not self.numbers:
-            print("No hay números generados para realizar la prueba de medias.")
-            return 
-        z_expected = 1.96 #confianza de 95%
-        media_obtenida = sum(self.numbers)/len(self.numbers)
-        media_esperada = 0.5
-        var_obtenida = 1/12
-        z_0 = (media_obtenida-media_esperada)*math.sqrt(len(self.numbers))/math.sqrt(var_obtenida)
-        z_0 = abs(z_0)
-        print("Prueba de medias: ")
-        if(z_0 < z_expected):
-            print("No rechaza")
-        else:
-            print("Rechaza")
-
-    def kolmogorov_smirnoff_test(self):
-        if not self.numbers:
-            print("No hay números generados para realizar la prueba de Kolmogorov-Smirnoff.")
-            return
-        n = len(self.numbers)
-        estadistico = 1.36/math.sqrt(n)
-        self.numbers.sort()
-        acumulado = []
-        for i in range(1,n):
-            acumulado_esperado = i/len(self.numbers)
-            diferencia_acumulado = acumulado_esperado - self.numbers[i-1]
-            acumulado.append(diferencia_acumulado)
-        maximo = max(acumulado)
-        print("Prueba de Kolmogorov-smirnoff: ")
-        if(maximo < estadistico):
-            print("No rechaza")
-        else:
-            print("Rechaza")
-
-    def frequency_test(self):
-        if not self.numbers:
-            print("No hay números generados para realizar la prueba de frecuencias.")
-            return
-        N = len(self.numbers)
-        intervalos = 5
-        f_esperada = N/intervalos
-        chisquare_observed=0
-        chisquare_expected = chi2.ppf(0.95,intervalos-1)
-        for i in range(1,intervalos+1):
-            l_inf = (i-1)/intervalos
-            l_sup = i/intervalos
-            f_observada = 0
-            for num in self.numbers:
-                if(num < l_sup and num > l_inf):
-                    f_observada+=1
-            chisquare_observed+=(f_observada-f_esperada)**2/f_esperada
-                
-        print("Prueba de frecuencias: ")
-        if(chisquare_observed < chisquare_expected):
-            print("No rechaza")
-        else:
-            print("Rechaza")
 
 #a*x+c % m
 class congruencial_mixto_generator(congruencial_generator):
