@@ -5,21 +5,16 @@ import variables_aleatorias as va
 
 #numeros = ng.conguencial_mixto(457,129,17,2053)
 generador = ng.congruencial_generator(457,129,17)
-#numeros = generador.generate_numbers()
-#print("Numeros generados con congruencial: " + str(numeros))
-print("Numeros generados con congruencial: " + str(generador.numbers))
 print("Numeros generados con congruencial normalizados: " + str(generador.get_normalized_numbers()))
-print("Numeros generados con congruencial: " + str(generador.numbers))
+generador.get_normalized_numbers()
+generador.media_test()
+generador.kolmogorov_smirnoff_test()
+generador.frequency_test()
 
 
-
-'''numeros = ng.congruencial_generator(457,129,17).generate_numbers()
-print("Numeros generados con congruencial: " + str(numeros))
-numerosNormalizados = ng.congruencial_generator(457,129,17).get_normalized_numbers()
-print("Numeros normalizados con congruencial: " + str(numerosNormalizados))
-numeros2 = ng.congruencial_mixto_generator(457,129,17,2053).generate_numbers()
-print("Numeros generados con congruencial mixto: " + str(numeros2))'''
-'''st.media_test(numeros)
-st.kolmogorov_smirnoff(numeros)
-st.frequency_test(numeros)
-st.poker_test(numeros)'''
+numeros = ng.congruencial_mixto_generator(457,129,17,2053)
+print("Numeros generados con congruencial normalizados: " + str(numeros.get_normalized_numbers()))
+numeros.get_normalized_numbers()
+numeros.media_test()
+numeros.kolmogorov_smirnoff_test()
+numeros.frequency_test()
