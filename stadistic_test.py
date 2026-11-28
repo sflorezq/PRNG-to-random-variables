@@ -1,120 +1,109 @@
-import math
 from collections import Counter
+import math
 from scipy.stats import chi2
 
-def media_test(numeros:list):
-    z_expected = 1.96 #confianza de 95%
-    media_obtenida = sum(numeros)/len(numeros)
-    media_esperada = 0.5
-    var_obtenida = 1/12
-    z_0 = (media_obtenida-media_esperada)*math.sqrt(len(numeros))/math.sqrt(var_obtenida)
-    z_0 = abs(z_0)
-    print("Prueba de medias: ")
-    if(z_0 < z_expected):
-        print("No rechaza")
-    else:
-        print("Rechaza")
 
-def kolmogorov_smirnoff(numeros:list):
-    n = len(numeros)
-    estadistico = 1.36/math.sqrt(n)
-    numeros.sort()
-    acumulado = []
-    for i in range(1,n):
-        acumulado_esperado = i/len(numeros)
-        diferencia_acumulado = acumulado_esperado - numeros[i-1]
-        acumulado.append(diferencia_acumulado)
-    maximo = max(acumulado)
-    print("Prueba de Kolmogorov-smirnoff: ")
-    if(maximo < estadistico):
-        print("No rechaza")
-    else:
-        print("Rechaza")
+class PruebasEstadisticas:
+    @staticmethod
+    def test_medias(numeros: list[float]) -> dict:
+        n = len(numeros)
+        z_critico = 1.96  # Confianza 95%
+        media_obtenida = sum(numeros) / n
+        z_0 = abs((media_obtenida - 0.5) * math.sqrt(n) / math.sqrt(1 / 12))
+        return {
+            "prueba": "Prueba de Medias",
+            "estadistico": round(z_0, 6),
+            "valor_critico": z_critico,
+            "aprobado": z_0 < z_critico,
+        }
 
-def frequency_test(numeros:list):
-    N = len(numeros)
-    intervalos = 5
-    f_esperada = N/intervalos
-    chisquare_observed=0
-    chisquare_expected = chi2.ppf(0.95,intervalos-1)
-    for i in range(1,intervalos+1):
-        l_inf = (i-1)/intervalos
-        l_sup = i/intervalos
-        f_observada = 0
-        for num in numeros:
-            if(num < l_sup and num > l_inf):
-                f_observada+=1
-        chisquare_observed+=(f_observada-f_esperada)**2/f_esperada
-            
-    print("Prueba de frecuencias: ")
-    if(chisquare_observed < chisquare_expected):
-        print("No rechaza")
-    else:
-        print("Rechaza")
+    @staticmethod
+    def test_kolmogorov_smirnov(numeros: list[float]) -> dict:
+        n = len(numeros)
+        d_critico = 1.36 / math.sqrt(n)
+        ordenados = sorted(numeros)
+        diferencias = [
+            max((i / n) - ordenados[i - 1], ordenados[i - 1] - ((i - 1) / n))
+            for i in range(1, n + 1)
+        ]
+        d_max = max(diferencias)
+        return {
+            "prueba": "Kolmogorov-Smirnov",
+            "estadistico": round(d_max, 6),
+            "valor_critico": round(d_critico, 6),
+            "aprobado": d_max < d_critico,
+        }
 
+    @staticmethod
+    def test_frecuencias(numeros: list[float], intervalos: int = 5) -> dict:
+        n = len(numeros)
+        f_esperada = n / intervalos
+        chi_critico = float(chi2.ppf(0.95, intervalos - 1))
+        chi_observado = 0.0
 
+        for i in range(1, intervalos + 1):
+            l_inf = (i - 1) / intervalos
+            l_sup = i / intervalos
+            if i == intervalos:
+                f_obs = sum(1 for num in numeros if l_inf <= num <= l_sup)
+            else:
+                f_obs = sum(1 for num in numeros if l_inf <= num < l_sup)
+            chi_observado += ((f_obs - f_esperada) ** 2) / f_esperada
 
-def poker_test(numeros:list):
-    def get_digits(num):
-        # Convertir a string con al menos 5 decimales
-        num_str = f"{num:.5f}"  # Esto garantiza al menos 5 decimales
-        decimales = num_str.split(".")[1][:5]  # Tomar los primeros 5 decimales
-        return decimales
+        return {
+            "prueba": "Prueba de Frecuencias",
+            "estadistico": round(chi_observado, 6),
+            "valor_critico": round(chi_critico, 6),
+            "aprobado": chi_observado < chi_critico,
+        }
 
-    def count_hand_type(cartas):
-        """
-        Determina la mano de poker según una lista de 5 números (0-9).
-        """
-        if len(cartas) != 5:
-            return "Debes ingresar exactamente 5 números"
+    @staticmethod
+    def test_poker(numeros: list[float]) -> dict:
+        chi_critico = 12.5916  # 7 categorías, alpha = 0.05
+        probabilidades = {
+            "Carta Alta": 0.3024,
+            "Par": 0.5040,
+            "Doble Par": 0.1080,
+            "Trío": 0.0720,
+            "Full House": 0.0090,
+            "Poker": 0.0045,
+            "Quintilla": 0.0001,
+        }
 
-        # Contamos las repeticiones
-        conteo = Counter(cartas)
-        repeticiones = sorted(conteo.values(), reverse=True)
+        def clasificar_mano(num: float) -> str:
+            decimales = f"{num:.5f}".split(".")[1][:5]
+            rep = sorted(Counter(decimales).values(), reverse=True)
+            mapa = {
+                (5,): "Quintilla",
+                (4, 1): "Poker",
+                (3, 2): "Full House",
+                (3, 1, 1): "Trío",
+                (2, 2, 1): "Doble Par",
+                (2, 1, 1, 1): "Par",
+            }
+            return mapa.get(tuple(rep), "Carta Alta")
 
-        # Evaluamos la mano
-        if repeticiones == [5]:
-            return "Quintilla"
-        elif repeticiones == [4, 1]:
-            return "Poker"
-        elif repeticiones == [3, 2]:
-            return "Full House"
-        elif repeticiones == [3, 1, 1]:
-            return "Trío"
-        elif repeticiones == [2, 2, 1]:
-            return "Doble Par"
-        elif repeticiones == [2, 1, 1, 1]:
-            return "Par"
-        else:
-            return "Carta Alta"
+        manos = [clasificar_mano(num) for num in numeros]
+        observado = Counter(manos)
+        n = len(manos)
 
-    def stadistic_value_for_pokertest(manos_list:list):
-        chisquare_expected = 12.5916 #Estadístico para 7 intervalos con α=0.05
-        CARTA_ALTA = 0.3024
-        PAR = 0.504
-        DOBLE_PAR = 0.108
-        TRIO = 0.072
-        FULL_HOUSE = 0.009
-        POKER = 0.0045
-        QUINTILLA = 0.0001
+        chi_observado = sum(
+            ((prob * n - observado[cat]) ** 2) / (prob * n)
+            for cat, prob in probabilidades.items()
+        )
 
-        esperado = {"Carta Alta":CARTA_ALTA * len(manos_list),"Par":PAR * len(manos_list),"Doble Par":DOBLE_PAR * len(manos_list),"Trío":TRIO * len(manos_list),"Full House":FULL_HOUSE * len(manos_list),"Poker":POKER*len(manos_list),"Quintilla":QUINTILLA*len(manos_list)}
-        observado = Counter(manos_list)
+        return {
+            "prueba": "Prueba de Póker",
+            "estadistico": round(chi_observado, 6),
+            "valor_critico": chi_critico,
+            "aprobado": chi_observado < chi_critico,
+        }
 
-        chisquare_observed = 0
-        for clave in esperado:
-            chisquare_observed += (((esperado[clave]-observado[clave])**2)/esperado[clave])
-            #print(f"{clave}: esperado={esperado[clave]}, observado={observado[clave]}")
-        #print("Valor de chi cuadrada: ",chisquare_observed)
-        if(chisquare_observed < chisquare_expected):
-            print("No rechaza")
-        else:
-            print("Rechaza")
-
-    manos_list = []
-    for num in numeros:
-        manos_list.append(count_hand_type(get_digits(num)))
-    print("Prueba de poker")
-    stadistic_value_for_pokertest(manos_list)
-
-    
+    @classmethod
+    def ejecutar_todas(cls, numeros: list[float]) -> list[dict]:
+        return [
+            cls.test_medias(numeros),
+            cls.test_kolmogorov_smirnov(numeros),
+            cls.test_frecuencias(numeros),
+            cls.test_poker(numeros),
+        ]
