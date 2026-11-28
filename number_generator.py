@@ -1,72 +1,92 @@
-#a*x % m
-class congruencial_generator:
-    def __init__(self,seed, module, multiplicative):
+from abc import ABC, abstractmethod
+
+
+class GeneradorBase(ABC):
+    def __init__(self, seed: int, module: int):
+        if module <= 0:
+            raise ValueError("El módulo debe ser mayor que 0.")
         self.seed = seed
         self.module = module
-        self.multiplicative = multiplicative
-        self.numbers = []
-        self.normalized_numbers = []
+        self.numbers: list[int] = []
+        self.normalized_numbers: list[float] = []
 
-    def get_normalized_numbers(self):
+    @abstractmethod
+    def calculate_next_number(self, actual_number: int) -> int:
+        pass
+
+    def generate_numbers(self, max_elements: int = 10000) -> list[int]:
+        self.numbers = []
+        visitados = set()
+        actual_number = self.calculate_next_number(self.seed)
+
+        while actual_number not in visitados and len(self.numbers) < max_elements:
+            visitados.add(actual_number)
+            self.numbers.append(actual_number)
+            actual_number = self.calculate_next_number(actual_number)
+
+        return self.numbers
+    
+    def get_normalized_numbers(self, cantidad: int | None = None) -> list[float]:
         if not self.numbers:
-            self.generate_numbers()
+            self.generate_numbers(max_elements=cantidad or 10000)
         if not self.normalized_numbers:
             self.normalized_numbers = [num / self.module for num in self.numbers]
-        return self.normalized_numbers
+        return self.normalized_numbers[:cantidad] if cantidad else self.normalized_numbers
 
-    def calculate_next_number(self, actual_number):
+#a*x % m
+class CongruencialMultiplicativo(GeneradorBase):
+    def __init__(self, seed: int, module: int, multiplicative: int):
+        super().__init__(seed, module)
+        self.multiplicative = multiplicative
+
+    def calculate_next_number(self, actual_number: int) -> int:
         return (self.multiplicative*actual_number)%self.module
 
-    def generate_numbers(self):
-        first_number = self.calculate_next_number(self.seed)
-        actual_number = first_number
-        self.numbers.append(actual_number)
-        while True:
-            actual_number = self.calculate_next_number(actual_number)
-            if(actual_number == first_number):
-                break
-            self.numbers.append(actual_number)
-        return self.numbers
-
 #a*x+c % m
-class congruencial_mixto_generator(congruencial_generator):
-    def __init__(self, seed, module, multiplicative, additive):
-        super().__init__(seed, module, multiplicative)
+class CongruencialMixto(GeneradorBase):
+    def __init__(self, seed: int, module: int, multiplicative: int, additive: int):
+        super().__init__(seed, module)
+        self.multiplicative = multiplicative
         self.additive = additive
 
-    def calculate_next_number(self, actual_number):
+    def calculate_next_number(self, actual_number: int) -> int:
         return ((self.multiplicative*actual_number)+self.additive)%self.module
 
 #a*x^2+b*x+c % m
-class congruencial_cuadratico_generator(congruencial_generator):
-    def __init__(self, seed, module, a,b,c):
-        super().__init__(seed, module, a)
+class CongruencialCuadratico(GeneradorBase):
+    def __init__(self, seed: int, module: int, a: int, b: int, c: int):
+        super().__init__(seed, module)
+        self.a = a
         self.b = b
         self.c = c
 
-    def calculate_next_number(self, actual_number):
-        return (self.a*(self.seed**2)+self.b*self.seed+self.c)%self.module
+    def calculate_next_number(self, actual_number: int) -> int:
+        return (self.a*(actual_number**2)+self.b*actual_number+self.c)%self.module
 
-class bbs_generator(congruencial_generator):
-    def __init__(self, seed, p, q):
-        super().__init__(seed, p*q, 1)
-        self.numbers = []
-        self.normalized_numbers = []
+class BlumBlumShub(GeneradorBase):
+    def __init__(self, seed: int, p: int, q: int):
+        super().__init__(seed, p*q)
+        self.p = p
+        self.q = q
 
     #x^2 % m
-    def calculate_next_number(self, actual_number):
+    def calculate_next_number(self, actual_number: int) -> int:
         return (actual_number**2)%self.module
 
 #n1 + nk | n2 + nk+1 | n... + nk... 
-class additive_generator(congruencial_generator):
-    def __init__(self, parameters, k,module):
-        super().__init__(parameters[0], module, 1)
-        self.parameters = parameters
+class AdditiveGenerator(GeneradorBase):
+    def __init__(self, parameters: list[int], module: int, k: int):
+        super().__init__(parameters[0], module)
+        self.parameters = list(parameters)
         self.k = k
 
-    def generate_numbers(self):
-        self.numbers = self.parameters
-        for i in range(0,self.module-1):
-            next_number = (self.numbers[i]+self.numbers[self.k+i])%self.module
+    def calculate_next_number(self, actual_number: int) -> int:
+        return actual_number % self.module
+
+    def generate_numbers(self, max_elements: int = 10000) -> list[int]:
+        self.numbers = list(self.parameters)
+        limite = min(self.module - 1, max_elements)
+        for i in range(limite):
+            next_number = (self.numbers[i] + self.numbers[self.k + i]) % self.module
             self.numbers.append(next_number)
         return self.numbers
