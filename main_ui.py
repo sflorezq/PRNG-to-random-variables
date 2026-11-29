@@ -2,7 +2,13 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
 
 from distribuciones import Binomial, Erlang, Exponencial, Normal, Poisson, Uniforme
-from number_generator import CongruencialMixto
+from number_generator import (
+    AdditiveGenerator,
+    BlumBlumShub,
+    CongruencialCuadratico,
+    CongruencialMixto,
+    CongruencialMultiplicativo,
+)
 from file_loader import GestorArchivos
 from simulador_service import SimuladorService
 
@@ -11,7 +17,7 @@ class InterfazSimulador:
     def __init__(self):
         self.root = tk.Tk()
         self.root.withdraw()
-        generador_default = CongruencialMixto(seed=457, module=129, multiplicative=17, additive=2053)
+        generador_default = CongruencialMixto(seed=3, module=65536, multiplicative=47933, additive=7)
         self.simulador = SimuladorService(generador=generador_default)
 
     def seleccionar_distribucion(self) -> bool:
@@ -80,19 +86,15 @@ class InterfazSimulador:
     def configurar_numeros_aleatorios(self) -> bool:
         fuente = simpledialog.askstring(
             "Números Aleatorios",
-            "1. Generar con Congruencial Mixto\n2. Cargar desde Excel\n\nIngrese opción:",
+            "1. Congruencial Mixto\n"
+            "2. Congruencial Multiplicativo\n"
+            "3. Congruencial Cuadrático\n"
+            "4. Blum Blum Shub\n"
+            "5. Generador Aditivo\n"
+            "6. Cargar desde Excel\n\nIngrese opción:",
             initialvalue="1",
         )
-        if fuente == "1":
-            cantidad = simpledialog.askinteger(
-                "Cantidad", "¿Cuántos números desea generar?", initialvalue=100, minvalue=10, maxvalue=10000
-            )
-            if not cantidad:
-                return False
-            self.simulador.generar_uniformes(cantidad)
-            return True
-
-        if fuente == "2":
+        if fuente == "6":
             ruta = filedialog.askopenfilename(filetypes=[("Archivos Excel", "*.xlsx *.xls")])
             if not ruta:
                 return False
@@ -105,7 +107,65 @@ class InterfazSimulador:
                 messagebox.showerror("Error de lectura", str(e))
                 return False
 
-        return False
+        generador = self.simulador.generador
+        try:
+            if fuente == "2":
+                seed = simpledialog.askinteger("Congruencial Multiplicativo", "Ingrese la semilla:")
+                module = simpledialog.askinteger("Congruencial Multiplicativo", "Ingrese el módulo:")
+                multiplicative = simpledialog.askinteger(
+                    "Congruencial Multiplicativo", "Ingrese el multiplicador:"
+                )
+                if seed is None or module is None or multiplicative is None:
+                    return False
+                generador = CongruencialMultiplicativo(seed, module, multiplicative)
+
+            elif fuente == "3":
+                seed = simpledialog.askinteger("Congruencial Cuadrático", "Ingrese la semilla:")
+                module = simpledialog.askinteger("Congruencial Cuadrático", "Ingrese el módulo:")
+                a = simpledialog.askinteger("Congruencial Cuadrático", "Ingrese el parámetro a:")
+                b = simpledialog.askinteger("Congruencial Cuadrático", "Ingrese el parámetro b:")
+                c = simpledialog.askinteger("Congruencial Cuadrático", "Ingrese el parámetro c:")
+                if seed is None or module is None or a is None or b is None or c is None:
+                    return False
+                generador = CongruencialCuadratico(seed, module, a, b, c)
+
+            elif fuente == "4":
+                seed = simpledialog.askinteger("Blum Blum Shub", "Ingrese la semilla:")
+                p = simpledialog.askinteger("Blum Blum Shub", "Ingrese p:")
+                q = simpledialog.askinteger("Blum Blum Shub", "Ingrese q:")
+                if seed is None or p is None or q is None:
+                    return False
+                generador = BlumBlumShub(seed, p, q)
+
+            elif fuente == "5":
+                parametros_txt = simpledialog.askstring(
+                    "Generador Aditivo",
+                    "Ingrese los valores iniciales separados por comas:",
+                    initialvalue="1, 2, 3, 5, 8",
+                )
+                module = simpledialog.askinteger("Generador Aditivo", "Ingrese el módulo:")
+                k = simpledialog.askinteger("Generador Aditivo", "Ingrese k:")
+                if parametros_txt is None or module is None or k is None:
+                    return False
+                parametros = [int(valor.strip()) for valor in parametros_txt.split(",")]
+                if k < 1 or k >= len(parametros):
+                    raise ValueError("k debe ser mayor que 0 y menor que la cantidad de valores iniciales.")
+                generador = AdditiveGenerator(parametros, module, k)
+
+            elif fuente != "1":
+                return False
+
+            cantidad = simpledialog.askinteger(
+                "Cantidad", "¿Cuántos números desea generar?", initialvalue=100, minvalue=10, maxvalue=10000
+            )
+            if not cantidad:
+                return False
+            self.simulador.generador = generador
+            self.simulador.generar_uniformes(cantidad)
+            return True
+        except ValueError as e:
+            messagebox.showerror("Parámetros inválidos", str(e))
+            return False
 
     def seleccionar_preguntas(self) -> list[dict]:
         preguntas = []
@@ -139,7 +199,7 @@ class InterfazSimulador:
             "--- Pruebas Estadísticas U(0,1) ---",
         ]
         for p in pruebas:
-            estado = "APROBADA" if p["aprobado"] else "RECHAZADA"
+            estado = "NO RECHAZADA" if p["no rechazo"] else "RECHAZADA"
             lineas.append(
                 f"  • {p['prueba']}: estadístico={p['estadistico']} | crítico={p['valor_critico']} -> {estado}"
             )

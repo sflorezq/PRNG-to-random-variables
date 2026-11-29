@@ -14,7 +14,7 @@ class PruebasEstadisticas:
             "prueba": "Prueba de Medias",
             "estadistico": round(z_0, 6),
             "valor_critico": z_critico,
-            "aprobado": z_0 < z_critico,
+            "no rechazo": z_0 < z_critico,
         }
 
     @staticmethod
@@ -31,7 +31,7 @@ class PruebasEstadisticas:
             "prueba": "Kolmogorov-Smirnov",
             "estadistico": round(d_max, 6),
             "valor_critico": round(d_critico, 6),
-            "aprobado": d_max < d_critico,
+            "no rechazo": d_max < d_critico,
         }
 
     @staticmethod
@@ -54,7 +54,7 @@ class PruebasEstadisticas:
             "prueba": "Prueba de Frecuencias",
             "estadistico": round(chi_observado, 6),
             "valor_critico": round(chi_critico, 6),
-            "aprobado": chi_observado < chi_critico,
+            "no rechazo": chi_observado < chi_critico,
         }
 
     @staticmethod
@@ -96,7 +96,7 @@ class PruebasEstadisticas:
             "prueba": "Prueba de Póker",
             "estadistico": round(chi_observado, 6),
             "valor_critico": chi_critico,
-            "aprobado": chi_observado < chi_critico,
+            "no rechazo": chi_observado < chi_critico,
         }
 
     @classmethod
