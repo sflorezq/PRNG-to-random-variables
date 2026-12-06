@@ -50,6 +50,32 @@ class GeneradorModular(GeneradorBase, ABC):
             self.normalized_numbers = [num / self.module for num in self.numbers]
         return self.normalized_numbers[:cantidad] if cantidad else self.normalized_numbers
 
+    def calcular_periodo(self, max_iteraciones: int = 1_000_000) -> dict:
+        visitados: dict[int, int] = {}
+        actual = self.calculate_next_number(self.seed)
+        paso = 0
+
+        while actual not in visitados and paso < max_iteraciones:
+            visitados[actual] = paso
+            actual = self.calculate_next_number(actual)
+            paso += 1
+
+        if actual in visitados:
+            inicio_ciclo = visitados[actual]
+            return {
+                "periodo": paso - inicio_ciclo,
+                "cola_transitoria": inicio_ciclo,
+                "periodo_completo": (paso - inicio_ciclo) == self.module,
+                "limite_alcanzado": False,
+            }
+
+        return {
+            "periodo": paso,
+            "cola_transitoria": None,
+            "periodo_completo": False,
+            "limite_alcanzado": True,
+        }
+
 #a*x % m
 class CongruencialMultiplicativo(GeneradorModular):
     def __init__(self, seed: int, module: int, multiplicative: int):
