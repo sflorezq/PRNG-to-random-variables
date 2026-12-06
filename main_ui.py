@@ -8,6 +8,7 @@ from number_generator import (
     CongruencialCuadratico,
     CongruencialMixto,
     CongruencialMultiplicativo,
+    CuadradosMedios,
 )
 from file_loader import GestorArchivos
 from simulador_service import SimuladorService
@@ -91,10 +92,11 @@ class InterfazSimulador:
             "3. Congruencial Cuadrático\n"
             "4. Blum Blum Shub\n"
             "5. Generador Aditivo\n"
-            "6. Cargar desde Excel\n\nIngrese opción:",
+            "6. Cuadrados Medios\n"
+            "7. Cargar desde Excel\n\nIngrese opción:",
             initialvalue="1",
         )
-        if fuente == "6":
+        if fuente == "7":
             ruta = filedialog.askopenfilename(filetypes=[("Archivos Excel", "*.xlsx *.xls")])
             if not ruta:
                 return False
@@ -151,6 +153,14 @@ class InterfazSimulador:
                 if k < 1 or k >= len(parametros):
                     raise ValueError("k debe ser mayor que 0 y menor que la cantidad de valores iniciales.")
                 generador = AdditiveGenerator(parametros, module, k)
+
+            elif fuente == "6":
+                seed = simpledialog.askinteger(
+                    "Cuadrados Medios", "Ingrese la semilla (mínimo 2 dígitos):", minvalue=10
+                )
+                if seed is None:
+                    return False
+                generador = CuadradosMedios(seed)
 
             elif fuente != "1":
                 return False
